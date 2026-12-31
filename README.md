@@ -13,4 +13,4 @@ This repository contains 3 directories:
 
 each of these subdirectories also contains a README explaining the file contents.
 
-Additional updates to come.
+2026 Update - refactored the code with the help of Codex to make internal testing simpler and now propogating the changes to the public repository. Also included some additional examples. In particular, added some minimal example notebooks in the `/notebooks` directory.

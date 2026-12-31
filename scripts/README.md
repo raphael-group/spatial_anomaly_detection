@@ -1,27 +1,39 @@
-# Scripts directory
+# Python API
 
-This directory contains code to run Sardine. 
+```python
+from scripts import Sardine
 
-A simple implementation of Sardine, using the plug in density estimator MELD [1] (https://github.com/KrishnaswamyLab/MELD), and defining the spatial anomaly family as balls around each spot.
+model = Sardine("global_meld", knn=8, beta=10)
+scores = model.calculate_anomaly_score(
+    coordinates=[reference_xy, perturbed_xy],
+    expression=[reference_expr, perturbed_expr],
+    neighborhood_size=30,
+)
+```
 
-The key function is `calculate_anomaly_score()`, which takes in the following parameters: 
+Align slices first. Match coordinate rows `(spots, 2)` to expression rows `(spots, genes)` and keep gene order consistent. If both slices share coordinates, pass one NumPy array.
 
-    coordinates: a numpy array of size n x 2
-        The numpy array that contains the points to compute the anomaly score at. In practice, if the slices are already aligned then one can just use the coordinate matrix of any one replicate.
-    spatial_KDTrees: list of KDTree objects
-        This list contains 1 KDTree object per each replicate's spatial coordinate matrix, structured as:
-        [condition_0_rep_1_KDTree, condition_0_rep_2_KDTree, ..., condition_1_rep_k_KDTree]
-    gene_feature_replicate_matrices: list of gene expression matrices
-        A list of gene expression matrices, 1 for each coordinate, matching the structure of the spatial_KDTrees list
-    num_replicates: int
-        The number of replicates used, assumed to be same for both conditions
-    neighborhood_size: int
-        The r parameter that controls how many spots from each condition Sardine should include the spatial windows R_i
-    beta: int
-        hyperparamter for the MELD plug in density estimator, which controls the Laplacian smoothing term
+Sardine builds spatial trees internally and returns one score per perturbed spot. Higher scores indicate stronger evidence for the perturbed condition. Use `query_coordinates` to score other locations.
 
-We also include a function `create_spatialKDTrees` to create the spatial KDTrees list. An example script is also included: `example_notebook.ipynb`.
+## Choosing an estimator
 
-Sardine is under active development, with improvements to come.
+Set estimator parameters when creating the model. Defaults are shown below.
 
-[1] Burkhardt, D.B., Stanley, J.S., Tong, A. et al. Quantifying the effect of experimental perturbations at single-cell resolution. Nat Biotechnol 39, 619–629 (2021). https://doi.org/10.1038/s41587-020-00803-5
+| Estimator | Parameters |
+| --- | --- |
+| `global_meld` (default, one shared graph) | `knn=8, beta=15` |
+| `local_meld` (one graph per window) | `knn=8, beta=15` |
+| `random_walk` | `k=8, steps=8` |
+| `multiscale_knn` | `scales=(5, 10, 20)` |
+| `rulsif` (two conditions only) | `ridge=0.01, bandwidth_factor=1.0` |
+
+## Replicates and conditions
+
+- **Paired replicates** — Set `num_replicates` per condition. List all reference replicates first in both inputs. The default window includes 20 spots per replicate.
+- **Multiple conditions** — Pool replicates within each condition. `model.calculate_anomaly_score_multi_condition(coordinates, expression)` returns means and medians of each spot’s own-condition likelihood in condition and spot order.
+
+## Custom density estimators
+
+Implement [fit and densities](density_estimators.py), then call `Sardine.register_estimator("custom", MyEstimator)`. Declare constructor parameters explicitly. See [built-in estimators](estimators/).
+
+Older scripts with prebuilt trees can use `from scripts import legacy as Sardine`.

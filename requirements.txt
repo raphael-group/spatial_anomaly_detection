@@ -1,0 +1,10 @@
+# Python 3.11. Versions used for the getting-started example.
+meld==1.0.2
+graphtools==2.1.0
+numpy==1.26.4
+scipy==1.17.1
+pandas==2.0.3
+scikit-learn==1.8.0
+matplotlib==3.10.8
+seaborn==0.13.2
+jupyterlab>=4,<5
